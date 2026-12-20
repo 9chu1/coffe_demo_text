@@ -31,6 +31,7 @@ services:
         condition: service_healthy
     environment:
       # 与 application.yml 中的环境变量占位符对应
+      TZ: Asia/Shanghai
       DB_HOST: mysql
       DB_PORT: 3306
       DB_NAME: ${MYSQL_DATABASE:-coffee_shop}
@@ -51,6 +52,8 @@ services:
     restart: always
     depends_on:
       - backend
+    environment:
+      TZ: Asia/Shanghai
     ports:
       # 唯一对公网入口：HTTP 80
       - "80:80"
