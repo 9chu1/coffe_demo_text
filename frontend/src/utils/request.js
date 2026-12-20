@@ -4,7 +4,8 @@ import router from '@/router'
 import { useAuthStore } from '@/stores/auth'
 
 const service = axios.create({
-  baseURL: '/api',
+  // 默认走相对路径 /api（同源或 Vite 代理）；线上可通过 VITE_API_BASE_URL 指向独立后端地址
+  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
   timeout: 10000
 })
 

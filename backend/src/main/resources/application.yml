@@ -1,5 +1,5 @@
 server:
-  port: 8080
+  port: ${SERVER_PORT:8080}
   servlet:
     context-path: /api
 
@@ -8,10 +8,11 @@ spring:
     name: coffee-order-backend
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://localhost:3306/coffee_shop?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
-    username: root
-    # 本机 MySQL 的 root 密码
-    password: xyzs0901
+    # 数据库连接支持通过环境变量覆盖，默认值对应本机开发环境
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:coffee_shop}?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: ${DB_USERNAME:root}
+    # 本机 MySQL 的 root 密码；生产环境通过 DB_PASSWORD 环境变量注入
+    password: ${DB_PASSWORD:xyzs0901}
   servlet:
     multipart:
       max-file-size: 5MB
@@ -29,18 +30,18 @@ mybatis-plus:
       logic-not-delete-value: 0
   mapper-locations: classpath*:/mapper/**/*.xml
 
-# 业务自定义配置
+# 业务自定义配置（均可通过环境变量覆盖）
 coffee:
   jwt:
-    # HS256 密钥，生产环境请更换并通过环境变量注入
-    secret: coffee-shop-jwt-secret-key-2026-please-change-in-production-0123456789
+    # HS256 密钥，生产环境通过 JWT_SECRET 注入
+    secret: ${JWT_SECRET:coffee-shop-jwt-secret-key-2026-please-change-in-production-0123456789}
     # token 有效期（毫秒），24 小时
-    expire: 86400000
+    expire: ${JWT_EXPIRE:86400000}
   order:
     # 订单支付超时时间（分钟）
-    pay-timeout-minutes: 15
+    pay-timeout-minutes: ${PAY_TIMEOUT_MINUTES:15}
   file:
     # 本地上传目录
-    upload-dir: uploads
+    upload-dir: ${UPLOAD_DIR:uploads}
     # 访问前缀
     access-prefix: /uploads

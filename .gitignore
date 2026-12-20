@@ -20,3 +20,9 @@ Thumbs.db
 # ===== 日志与临时文件 =====
 *.log
 *.tmp
+
+# ===== 环境变量（含生产密码，禁止提交；保留示例模板）=====
+.env
+.env.*
+!.env.example
+!.env.production.example
