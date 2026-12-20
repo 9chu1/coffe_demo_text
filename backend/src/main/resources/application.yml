@@ -1,0 +1,46 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+
+spring:
+  application:
+    name: coffee-order-backend
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/coffee_shop?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: root
+    # 本机 MySQL 的 root 密码
+    password: xyzs0901
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 10MB
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+  mapper-locations: classpath*:/mapper/**/*.xml
+
+# 业务自定义配置
+coffee:
+  jwt:
+    # HS256 密钥，生产环境请更换并通过环境变量注入
+    secret: coffee-shop-jwt-secret-key-2026-please-change-in-production-0123456789
+    # token 有效期（毫秒），24 小时
+    expire: 86400000
+  order:
+    # 订单支付超时时间（分钟）
+    pay-timeout-minutes: 15
+  file:
+    # 本地上传目录
+    upload-dir: uploads
+    # 访问前缀
+    access-prefix: /uploads
