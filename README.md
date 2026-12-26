@@ -92,6 +92,12 @@ npm run dev
 | 店员 | staff1、staff2 | `http://localhost:5173/staff/queue` |
 | 顾客 | customer1、customer2 | `http://localhost:5173/customer/menu` |
 
+以上为本地开发地址。使用 Docker 部署后，三端使用同一个访问地址（本地为 `http://localhost`，当前云端演示环境为 `http://43.139.5.112`），入口路径保持不变：
+
+- 顾客端：`/customer/menu`
+- 店员端：`/staff/queue`
+- 管理端：`/admin/dashboard`
+
 ## 五、功能完成情况
 
 ### 必做部分
@@ -105,7 +111,7 @@ npm run dev
 ### 大二必做部分
 
 - 支付：支付成功生成支付记录（支付单号、订单号、金额、方式、时间），管理端按日期查询，同一订单不可重复支付（数据库唯一约束 + 状态校验），下单 15 分钟未支付定时自动取消。
-- 部署：提供 Docker Compose 一键部署，三端可通过域名/端口直接访问。
+- 部署：提供 Docker Compose 一键部署，三端可通过服务器地址的 80 端口直接访问；绑定域名与 HTTPS 的说明见「七、Docker 部署」。
 
 ### 加分项（全部完成）
 
@@ -227,19 +233,52 @@ npm run dev
 
 ## 七、Docker 部署
 
+### 1. 先配置环境变量
+
+Docker Compose 会在项目根目录读取 `.env`。首次部署时先复制模板：
+
+```bash
+cp .env.production.example .env
+```
+
+编辑 `.env`，把下面两项改成你自己的生产值（`MYSQL_DATABASE` 默认 `coffee_shop`，一般不用改）：
+
+| 变量 | 说明 |
+| --- | --- |
+| `MYSQL_ROOT_PASSWORD` | MySQL root 密码，请使用至少 12 位的强密码 |
+| `JWT_SECRET` | JWT 签名密钥，请使用至少 32 位的随机字符串 |
+
+`.env` 已被 `.gitignore` 忽略，不要提交到 Git。密码和密钥应在首次启动前设置好；`mysql-data` 数据卷初始化后再改 `.env` 中的密码，不会自动修改已有数据库中的 root 密码。
+
+### 2. 启动
+
 在项目根目录执行：
 
 ```bash
 docker compose up -d --build
+docker compose ps
 ```
 
-启动后：
+首次启动且 `mysql-data` 数据卷为空时，MySQL 会自动执行 `sql/schema.sql` 和 `sql/data.sql` 建表并初始化测试数据；已有数据卷不会重复导入。图片上传目录使用 `upload-data` 数据卷持久化。
 
-- 前端：`http://localhost`（80 端口）
-- 后端：`http://localhost:8080`
-- MySQL：`localhost:3306`，root 密码 `root123`，数据库 `coffee_shop` 由容器首次启动自动建表并初始化。
+### 3. 访问方式与端口
 
-云服务器部署时，将域名解析到服务器，在 Nginx/安全组放行 80 端口即可通过域名访问；JWT 密钥与数据库密码建议通过环境变量替换为生产值。
+- 顾客端：`http://<服务器地址>/customer/menu`
+- 店员端：`http://<服务器地址>/staff/queue`
+- 管理端：`http://<服务器地址>/admin/dashboard`
+- 本机部署：`http://localhost`
+- 当前云端演示环境：`http://43.139.5.112`（请以实际部署的服务器地址为准）
+
+对外只暴露前端容器的 80 端口；后端 8080 与 MySQL 3306 只在 Docker 内部网络暴露，不映射到宿主机。浏览器通过前端 Nginx 的 `/api/` 反向代理访问后端，所以「三、本地启动步骤」里的 `localhost:8080`、`localhost:3306` 只适用于本地开发模式，不适用于 Docker 部署。
+
+### 4. 域名与 HTTPS
+
+- 在云服务器安全组放行 80 端口（若要启用 HTTPS，同时放行 443），把域名的 A 记录解析到服务器公网 IP。
+- 当前 [`frontend/nginx.conf`](frontend/nginx.conf) 只有 80 端口的 HTTP 服务，`server_name _` 会接受用 IP 或域名访问。要满足「通过域名访问」，请把域名解析到服务器，并在云上反代/负载均衡或 Nginx 中配置该域名与 TLS 证书。如果用宿主机 Nginx/Caddy 终止 TLS，将 HTTPS 反代到本机 `http://127.0.0.1:80`；如果直接改 [`frontend/nginx.conf`](frontend/nginx.conf)，添加 443 server 块与证书后重建前端容器。
+- 浏览器通过 `http://<服务器地址>` 上传商品图片；Nginx 已配置 `client_max_body_size 10m`，后端单文件上限为 5MB，支持 JPG/JPEG/PNG/GIF/WebP，上传文件保存在后端容器的 `/app/uploads`（`upload-data` 数据卷）。
+- 修改 Nginx 配置或证书后重建前端容器：`docker compose up -d --build frontend`
+
+当前已通过公网 IP 的 80 端口验证三端可访问。若要让验收方通过域名访问，请按上述步骤完成域名解析与证书配置，并把正式访问地址补充到交付说明中。
 
 ## 八、稳定性修复与界面优化记录
 
@@ -267,6 +306,7 @@ docker compose up -d --build
 - 顾客与店员页面改为静默轮询，不再整页闪烁；订单详情支持支付倒计时与已叫号确认，避免重复弹窗，确认取餐后店员可再次叫号。
 - 个人资料保存后同步顶栏用户名；注册增加确认密码与手机号校验；管理员新增账号校验密码规则；规格保存后保持当前规格组；图片上传前校验类型与大小；新增 404 页面并统一页面标题。
 - 修复弹窗遮罩被页面动画包含块截断的问题，弹窗改为限高可滚动，长表单在桌面端与移动端均可完整操作。
+- 生产 Nginx 增加 `client_max_body_size 10m`，使 1–5MB 图片可以正常到达后端，与前端校验和后端 5MB 限制保持一致。
 
 ### 验证
 
