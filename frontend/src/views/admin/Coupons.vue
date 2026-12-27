@@ -156,6 +156,17 @@ function dateAfterDays(days) {
   return localDateString(d)
 }
 
+// 日期控件与后端使用的时间格式不同：控件为“YYYY-MM-DD HH:mm:ss”，后端 LocalDateTime 为 ISO 格式。
+function toPickerTime(value) {
+  if (!value) return ''
+  return String(value).replace('T', ' ').slice(0, 19)
+}
+
+function toApiTime(value) {
+  if (!value) return value
+  return String(value).replace(' ', 'T')
+}
+
 const emptyForm = () => ({
   id: null, name: '', type: 'FULL_REDUCE', threshold: 20, discountValue: 5, totalCount: 100,
   startTime: `${localDateString()} 00:00:00`, endTime: `${dateAfterDays(30)} 23:59:59`, status: 1
@@ -263,7 +274,7 @@ function openEdit(row) {
   editReceived.value = Number(row.receivedCount) || 0
   Object.assign(form, {
     id: row.id, name: row.name, type: row.type, threshold: Number(row.threshold), discountValue: Number(row.discountValue),
-    totalCount: Number(row.totalCount), startTime: row.startTime, endTime: row.endTime, status: row.status
+    totalCount: Number(row.totalCount), startTime: toPickerTime(row.startTime), endTime: toPickerTime(row.endTime), status: row.status
   })
   dialogVisible.value = true
 }
@@ -285,7 +296,7 @@ async function submit() {
   try {
     const payload = {
       id: form.id || undefined, name: form.name.trim(), type: form.type, threshold: form.threshold,
-      discountValue: form.discountValue, totalCount: form.totalCount, startTime: form.startTime, endTime: form.endTime, status: form.status
+      discountValue: form.discountValue, totalCount: form.totalCount, startTime: toApiTime(form.startTime), endTime: toApiTime(form.endTime), status: form.status
     }
     await request.post('/coupons/save', payload)
     ElMessage.success(form.id ? '优惠券已更新' : '优惠券已创建')
